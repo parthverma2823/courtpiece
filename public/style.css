@@ -441,8 +441,21 @@ body.four-color .card.suit-D { color: #1857c4; }
 .hand.active .card.legal { cursor: pointer; transform: translateY(-10px); }
 .hand.active .card.legal:hover { transform: translateY(-22px); }
 .hand.active .card:not(.legal) { filter: brightness(.55); }
-.hand .card.dealt { animation: deal .35s cubic-bezier(.2,.8,.3,1) backwards; }
-@keyframes deal { from { transform: translateY(-60vh) rotate(25deg); opacity: 0; } }
+/* The deck (gaddi) in the centre while dealing; packets fly out of it */
+.deck-pile {
+  position: absolute; left: 50%; top: 28%; transform: translate(-50%, -50%);
+  width: calc(var(--cw) * .8); height: calc(var(--cw) * .8 * 1.4); pointer-events: none;
+}
+.deck-pile i {
+  position: absolute; inset: 0; border-radius: calc(var(--cw) * .07);
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 140'%3E%3Cdefs%3E%3Cpattern id='p' width='8' height='8' patternUnits='userSpaceOnUse'%3E%3Crect width='8' height='8' fill='%23b0202e'/%3E%3Ccircle cx='4' cy='4' r='2.6' fill='none' stroke='%23fff' stroke-width='.55'/%3E%3C/pattern%3E%3C/defs%3E%3Crect x='5' y='5' width='90' height='130' rx='3' fill='url(%23p)'/%3E%3Cellipse cx='50' cy='70' rx='21' ry='25' fill='%23b0202e' stroke='%23fff' stroke-width='1.4'/%3E%3Ccircle cx='50' cy='70' r='11' fill='none' stroke='%23fff' stroke-width='1.1'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  box-shadow: 0 1px 0 #0004, 0 2px 4px rgba(0,0,0,.35);
+}
+.deck-pile i:nth-child(1) { transform: translate(-4px, 4px); }
+.deck-pile i:nth-child(2) { transform: translate(-3px, 3px); }
+.deck-pile i:nth-child(3) { transform: translate(-2px, 2px); }
+.deck-pile i:nth-child(4) { transform: translate(-1px, 1px); }
+.deal-ghost { position: fixed; --cw: clamp(28px, 4.5vh, 44px); z-index: 18; pointer-events: none; margin: 0; }
 
 /* ---------- Overlays ---------- */
 .overlay {

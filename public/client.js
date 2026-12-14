@@ -180,11 +180,9 @@
       Sound.flip();
       if (b.guess && b.guess.seat === b.you) b.guess.correct ? Sound.good() : Sound.bad(); // only the guesser hears it
     }
-    if (b.state === 'trump' && a.state !== 'trump' && b.guessTeam == null) Sound.deal(5);
     if (b.state === 'trump' && a.state === 'trump' && b.trumpTurn !== a.trumpTurn) Sound.pop();
-    if (b.four && !a.four) { Sound.flip(); Sound.deal(4); }
+    if (b.four && !a.four) Sound.flip();
     if (b.state === 'fourResult' && a.state !== 'fourResult') Sound.good();
-    if (b.state === 'playing' && a.state === 'trump') Sound.deal(8);
     const last = b.trick[b.trick.length - 1];
     if (b.trick.length > a.trick.length && !(last.seat === b.you && last.card === optimisticCard)) Sound.play();
     if (b.trickWinnerSeat != null && a.trickWinnerSeat == null) setTimeout(() => Sound.sweep(), 700);
@@ -414,6 +412,52 @@
     });
   }
 
+  // Dealing: a packet of cards flies from the deck in the centre to each player in turn (opener first,
+  // then clockwise). Other players get face-down cards; your own new cards fly into your hand face up.
+  function animateDeal(oldCounts, newCounts) {
+    const gains = newCounts.map((n, s) => n - (oldCounts[s] || 0));
+    if (!gains.some((g) => g > 0)) return;
+    if (reduceMotion) return;
+    const deckEl = $('deckPile');
+    const from = (!deckEl.classList.contains('hidden') ? deckEl : $$('.center')[0]).getBoundingClientRect();
+    const [fx, fy] = center(from);
+    const first = S.speaker ?? S.you;
+    const STEP = 75, PAUSE = 110, FLY = 380;
+    const myNew = [...$('hand').querySelectorAll('.card.dealt')];
+    let t = 0;
+    for (let k = 0; k < 4; k++) {
+      const seat = (first + k) % 4, d = gains[seat];
+      if (d <= 0) continue;
+      if (seat === S.you) {
+        myNew.forEach((el, i) => {
+          const [tx, ty] = center(el.getBoundingClientRect());
+          el.animate(
+            [{ transform: `translate(${fx - tx}px, ${fy - ty}px) scale(.5) rotate(-18deg)`, opacity: 0 },
+             { opacity: 1, offset: 0.12 },
+             { transform: 'none', opacity: 1 }],
+            { duration: FLY + 80, delay: t + i * STEP, easing: EASE_OUT, fill: 'backwards' },
+          );
+        });
+      } else {
+        const [tx, ty] = center(seatRect(seat));
+        for (let i = 0; i < d; i++) {
+          const g = backEl();
+          g.classList.add('deal-ghost');
+          g.style.left = `${fx}px`; g.style.top = `${fy}px`;
+          document.body.appendChild(g);
+          const a = g.animate(
+            [{ transform: 'translate(-50%, -50%) rotate(0deg) scale(.9)', opacity: 1 },
+             { transform: `translate(calc(-50% + ${tx - fx}px), calc(-50% + ${ty - fy}px)) rotate(${(i % 2 ? -1 : 1) * 160}deg) scale(.5)`, opacity: 0.9 }],
+            { duration: FLY, delay: t + i * STEP, easing: 'cubic-bezier(.3,.6,.3,1)', fill: 'both' },
+          );
+          a.onfinish = () => g.remove();
+        }
+      }
+      for (let i = 0; i < d; i++) Sound.whoosh({ dur: 0.12, from: 3800, to: 1400, vol: 0.2, delay: (t + i * STEP) / 1000 });
+      t += d * STEP + PAUSE;
+    }
+  }
+
   // Play a card instantly on screen; the server confirms in the background.
   function playCard(c, el) {
     if (pending) return;
@@ -540,6 +584,8 @@
       msg = S.trumpStage === 'speaker' ? `${who} is choosing trump…`
         : S.trumpStage === 'partner' ? `${nameOf(S.speaker)} passed. ${who} is choosing trump or the four-card reveal…`
         : `Four-card reveal! ${who} is choosing BADA or JYADA…`;
+    } else if (S.state === 'dealing') {
+      msg = S.dealPacket === 1 ? 'Dealing: 5 cards each…' : S.dealPacket === 2 ? 'Dealing: 4 more each…' : 'Dealing: the last 4 each…';
     } else if (S.trickWinnerSeat != null) msg = `${nameOf(S.trickWinnerSeat)} ${S.trickWinnerSeat === S.you ? 'win' : 'wins'} the trick`;
     $('centerMsg').textContent = msg;
 
@@ -570,7 +616,6 @@
       const legal = S.legal.includes(c);
       const isNewDeal = S.hand.length > prevHandLen && prev?.hand && !prev.hand.includes(c);
       const el = cardEl(c, `${legal ? 'legal' : ''} ${prevSuit && prevSuit !== suitOf(c) ? 'gap' : ''} ${isNewDeal ? 'dealt' : ''}`);
-      if (isNewDeal) el.style.animationDelay = `${i * 40}ms`;
       prevSuit = suitOf(c);
       if (pending && pending.card === c) el.style.visibility = 'hidden';
       if (legal) el.onclick = () => playCard(c, el);
@@ -591,6 +636,14 @@
     if (S.hand.length === 0 && S.state === 'guess') {
       hand.innerHTML = '<span class="muted small" style="align-self:center">Cards are dealt after the red/black guess.</span>';
     }
+
+    // The deck (gaddi) sits in the middle of the table until everyone has 13 cards
+    const total = S.handCounts.reduce((a, b) => a + b, 0);
+    const deckVisible = ['reveal', 'dealing', 'trump', 'fourResult'].includes(S.state) && total < 52;
+    $('deckPile').classList.toggle('hidden', !deckVisible);
+    // Cards fly out of the deck to each player, packet by packet
+    if (prev && prev.roundNo === S.roundNo && prev.state !== 'lobby') animateDeal(prev.handCounts, S.handCounts);
+    else if (prev && prev.roundNo !== S.roundNo && total > 0) animateDeal([0, 0, 0, 0], S.handCounts);
 
     // Overlays
     $('guessModal').classList.toggle('hidden', !(S.state === 'guess' && S.guessTeam === me));
@@ -1052,7 +1105,7 @@
   };
   $('giveUpBtn').onclick = () => {
     $('menuModal').classList.add('hidden');
-    if (!S || !['trump', 'fourResult', 'playing'].includes(S.state)) return toast('You can only give up during a game.');
+    if (!S || !['dealing', 'trump', 'fourResult', 'playing'].includes(S.state)) return toast('You can only give up during a game.');
     const opp = `${nameOf(1 - myTeam())} & ${nameOf(1 - myTeam() + 2)}`;
     ask('Give up this game?', `Your team concedes and ${opp} win this game. The match continues with the next game.`, '🏳️ Give up', () => send({ type: 'concede' }));
   };

@@ -11,6 +11,7 @@ const PUBLIC = path.join(__dirname, 'public');
 const BOT_DELAY = +process.env.BOT_DELAY || 800;      // ms a bot "thinks"
 const TRICK_PAUSE = +process.env.TRICK_PAUSE || 1400; // ms a finished trick stays on the table
 const REVEAL_MS = +process.env.REVEAL_MS || 3200;     // ms a revealed card (guess / bada-jyada) is shown
+const DEAL_MS = +process.env.DEAL_MS || 1700;         // ms each packet (5, then 4, then 4) takes to deal
 const TAKEOVER_MS = 30_000;       // bot plays for a disconnected player after this
 const ROOM_IDLE_MS = 15 * 60_000; // empty rooms are deleted after this
 const CHAT_MAX = 100;
@@ -183,11 +184,18 @@ class Room {
   dealFirstFive() {
     for (let s = 0; s < 4; s++) this.hands[s] = this.deck.splice(0, 5);
     this.hands = this.hands.map((h) => G.sortHand(h));
-    this.state = 'trump';
-    this.trumpStage = 'speaker';
-    this.trumpTurn = this.speaker;
+    this.state = 'dealing'; // clients animate the packet flying out of the deck
+    this.dealPacket = 1;
     this.broadcast();
-    this.scheduleBot();
+    const round = this.roundNo;
+    setTimeout(() => {
+      if (this.roundNo !== round || this.state !== 'dealing') return;
+      this.state = 'trump';
+      this.trumpStage = 'speaker';
+      this.trumpTurn = this.speaker;
+      this.broadcast();
+      this.scheduleBot();
+    }, DEAL_MS);
   }
 
   // §4.2 The opening player passes the decision to their teammate (only once).
@@ -245,17 +253,31 @@ class Room {
   finaliseTrump(seat, suit, showFour) {
     this.caller = seat;
     this.trump = suit;
-    for (let s = 0; s < 4; s++) {
-      while (this.hands[s].length < 13) this.hands[s].push(this.deck.shift());
-    }
-    this.hands = this.hands.map((h) => G.sortHand(h, suit));
     this.trumpStage = null;
     this.trumpTurn = -1;
-    if (!showFour) return this.startPlay();
+    const round = this.roundNo;
+    const ok = () => this.roundNo === round && this.state === 'dealing'; // e.g. nobody gave up meanwhile
+    // §3.2 second packet: 4 each (the opener's 4 were the revealed ones if the four-card reveal was used)
+    const second = () => {
+      for (let s = 0; s < 4; s++) if (this.hands[s].length < 9) this.hands[s].push(...this.deck.splice(0, 4));
+      this.hands = this.hands.map((h) => G.sortHand(h, suit));
+      this.state = 'dealing';
+      this.dealPacket = 2;
+      this.broadcast();
+      setTimeout(() => { if (ok()) third(); }, DEAL_MS);
+    };
+    // §3.3 third packet: the final 4 each
+    const third = () => {
+      for (let s = 0; s < 4; s++) this.hands[s].push(...this.deck.splice(0, 4));
+      this.hands = this.hands.map((h) => G.sortHand(h, suit));
+      this.dealPacket = 3;
+      this.broadcast();
+      setTimeout(() => { if (ok()) this.startPlay(); }, DEAL_MS);
+    };
+    if (!showFour) return second();
     this.state = 'fourResult'; // everyone sees the result of the four-card selection
     this.broadcast();
-    const round = this.roundNo;
-    setTimeout(() => { if (this.roundNo === round && this.state === 'fourResult') this.startPlay(); }, REVEAL_MS);
+    setTimeout(() => { if (this.roundNo === round && this.state === 'fourResult') second(); }, REVEAL_MS);
   }
 
   startPlay() {
@@ -360,7 +382,7 @@ class Room {
   }
 
   concede(seat) {
-    if (!['trump', 'fourResult', 'playing'].includes(this.state) || seat < 0) return;
+    if (!['dealing', 'trump', 'fourResult', 'playing'].includes(this.state) || seat < 0) return;
     this.sys(`🏳️ ${this.name(seat)} gave up the game for Team ${TEAM[G.teamOf(seat)]}.`);
     this.endRound(1 - G.teamOf(seat), { how: 'concede', seat });
   }
@@ -461,7 +483,8 @@ class Room {
       trumpTurn: this.trumpTurn ?? -1,
       four: this.four || null, // the four revealed cards are public
       caller: this.caller ?? null,
-      trump: ['fourResult', 'playing', 'roundOver'].includes(this.state) ? this.trump : null,
+      trump: ['fourResult', 'dealing', 'playing', 'roundOver'].includes(this.state) ? this.trump : null,
+      dealPacket: this.state === 'dealing' ? this.dealPacket : null,
       turn: this.turn ?? -1,
       trick: this.trick || [],
       trickWinnerSeat: this.trickWinnerSeat ?? null,
@@ -472,7 +495,7 @@ class Room {
       seatTricks: [0, 1, 2, 3].map((s) => (inGame ? this.tricksLog.filter((t) => t.winner === s).length : 0)),
       coatChance: this.trickCoatChance(),                     // 6–0 in tricks: the 7th trick is a Coat
       gameStreak: { team: gs.team, len: gs.len },             // 6 straight games: this game could be a Coat
-      gameCoatChance: ['guess', 'reveal', 'trump', 'fourResult', 'playing'].includes(this.state) && gs.len === 6 ? gs.team : null,
+      gameCoatChance: ['guess', 'reveal', 'dealing', 'trump', 'fourResult', 'playing'].includes(this.state) && gs.len === 6 ? gs.team : null,
       score: this.score,
       result: this.result || null,
       roundNo: this.roundNo,

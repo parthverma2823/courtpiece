@@ -825,7 +825,7 @@
     const me = myTeam(), won = r.team === me;
     const duo = (t) => `${nameOf(t)} & ${nameOf(t + 2)}`;
     $('coatModal').classList.toggle('losers', !won);
-    $('coatKicker').textContent = won ? 'Coat chadh gaya! 🔥' : 'Tum pe coat chadh gaya 😵';
+    $('coatKicker').textContent = won ? '' : 'Tum pe 😵';
     $('coatDuo').textContent = duo(r.team);
     $('coatHow').textContent = [r.coatTricks && 'Took the first 7 tricks: 7–0!', r.coatGames && 'Won 7 games in a row!']
       .filter(Boolean).join('  •  ');

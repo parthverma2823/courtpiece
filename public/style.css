@@ -289,7 +289,7 @@ a.btn { text-decoration: none; text-align: center; }
 }
 .coat-title {
   margin: 0; font-family: Georgia, "Times New Roman", serif; font-weight: 900; line-height: .92; letter-spacing: 4px;
-  font-size: clamp(3.2rem, 12vw, 7.5rem);
+  font-size: clamp(2.4rem, 9.5vw, 7rem);
   background: linear-gradient(100deg, #8a5a12 0%, #ffe9a8 22%, #e8c26a 40%, #fff6d6 50%, #c99232 62%, #ffe08a 80%, #8a5a12 100%);
   background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
   filter: drop-shadow(0 4px 0 #3a2400) drop-shadow(0 0 30px rgba(255, 190, 70, .55));
@@ -609,3 +609,4 @@ body.four-color .card.suit-D { color: #1857c4; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before { animation: none !important; transition: none !important; }
 }
+.coat-kicker:empty { display: none; }

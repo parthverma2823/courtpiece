@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f3d2e">
+  <title>Court Piece</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♠</text></svg>">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Suit shapes: drawn, not font glyphs, so spades (pointed, single lobe) and clubs (three round lobes) are unmistakable -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="suit-H" viewBox="0 0 100 100"><path d="M50 90C22 66 5 50 5 30 5 15 16 5 29 5c10 0 17 6 21 14 4-8 11-14 21-14 13 0 24 10 24 25 0 20-17 36-45 60z"/></symbol>
+    <symbol id="suit-D" viewBox="0 0 100 100"><path d="M50 3 87 50 50 97 13 50z"/></symbol>
+    <symbol id="suit-S" viewBox="0 0 100 100"><path d="M50 3C60 20 93 37 93 61c0 14-11 23-23 23-8 0-14-4-17-9 1 9 5 16 13 22H34c8-6 12-13 13-22-3 5-9 9-17 9C18 84 7 75 7 61 7 37 40 20 50 3z"/></symbol>
+    <symbol id="suit-C" viewBox="0 0 100 100"><circle cx="50" cy="27" r="21"/><circle cx="26" cy="59" r="21"/><circle cx="74" cy="59" r="21"/><circle cx="50" cy="52" r="12"/><path d="M46 52h8c1 22 6 35 15 45H31c9-10 14-23 15-45z"/></symbol>
+  </svg>
+  <div id="redWash" class="red-wash" aria-hidden="true"></div>
+  <!-- Home -->
+  <section id="home" class="screen">
+    <div class="home-card">
+      <div class="logo"><span>A<b>♠</b></span><span class="r">K<b>♥</b></span><span>Q<b>♣</b></span><span class="r">J<b>♦</b></span></div>
+      <h1>Court Piece</h1>
+      <p class="tag">Rang with friends: 4 players, 2 teams, first to 7 tricks.</p>
+
+      <label class="field">
+        <span>Your name</span>
+        <input id="nameInput" maxlength="16" placeholder="e.g. Tarun" autocomplete="nickname">
+      </label>
+
+      <button id="createBtn" class="btn primary">Create a room</button>
+
+      <div class="or"><span>or join one</span></div>
+
+      <div class="join-row">
+        <input id="codeInput" maxlength="4" placeholder="CODE" autocapitalize="characters" spellcheck="false">
+        <button id="joinBtn" class="btn">Join</button>
+      </div>
+
+      <details class="rules">
+        <summary>How to play</summary>
+        <ul>
+          <li><b>Toss:</b> a player calls red or black and a card is revealed (then shuffled back in). Right: you're the <b>opening player</b>. Wrong: the player on your left opens.</li>
+          <li><b>Deal 5–4–4.</b> After the first 5 cards, the opening player declares trump or <b>passes</b> once to their teammate.</li>
+          <li>The teammate declares trump or asks for the <b>four-card reveal</b>. The opening player's next 4 cards are shown to everyone, and the opener picks <b>Suit Majority</b> or <b>Highest Card</b>. A tie is broken by the other method; if it's still tied, the opener picks any suit.</li>
+          <li>The opening player leads. Follow the suit that was led if you can. Highest trump wins, otherwise the highest card of the led suit. Play goes <b>clockwise</b>.</li>
+          <li>First team to <b>7 tricks</b> wins the game.</li>
+          <li><b>Coat Chadhana:</b> win the first 7 tricks (7–0), or win 7 games in a row. The table turns red when a Coat is one trick away.</li>
+        </ul>
+        <a href="rules.html" target="_blank" rel="noopener" class="rules-link">📖 Read the full rulebook</a>
+      </details>
+    </div>
+  </section>
+
+  <!-- Lobby -->
+  <section id="lobby" class="screen hidden">
+    <div class="lobby-card">
+      <div class="lobby-head">
+        <div>
+          <div class="muted small">Room code</div>
+          <div id="lobbyCode" class="room-code">----</div>
+        </div>
+        <div class="lobby-head-btns">
+          <button class="btn small chat-open">💬 Chat <span class="chat-badge hidden"></span></button>
+          <button id="copyLinkBtn" class="btn small">Copy invite link</button>
+        </div>
+      </div>
+      <p class="muted small" id="lobbyHint">Share the code with 3 friends. The host can fill empty seats with bots.</p>
+
+      <div class="teams">
+        <div class="team team-a">
+          <h3>Team A</h3>
+          <div class="seat-slot" data-seat="0"></div>
+          <div class="seat-slot" data-seat="2"></div>
+        </div>
+        <div class="team team-b">
+          <h3>Team B</h3>
+          <div class="seat-slot" data-seat="1"></div>
+          <div class="seat-slot" data-seat="3"></div>
+        </div>
+      </div>
+      <p class="muted small" id="swapHint"></p>
+
+      <div class="lobby-actions">
+        <button id="leaveBtn" class="btn ghost">Leave</button>
+        <button id="startBtn" class="btn primary">Start game</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Game -->
+  <section id="game" class="screen hidden">
+    <header class="hud">
+      <div class="hud-room"><span>Room</span><b id="hudCode"></b></div>
+      <div class="hud-center">
+        <div class="chip trump-chip" id="hudTrump"><span class="lbl">Trump</span><span class="suit">?</span></div>
+        <div class="chip score-chip">
+          <span class="lbl">Tricks</span>
+          <span class="score" id="hudTricks"></span>
+        </div>
+        <div class="chip score-chip">
+          <span class="lbl">Games</span>
+          <span class="score" id="hudRounds"></span>
+        </div>
+      </div>
+      <div class="hud-btns">
+        <button id="muteBtn" class="icon-btn" aria-label="Sound">🔊</button>
+        <button class="icon-btn chat-open" aria-label="Chat">💬<span class="chat-badge hidden"></span></button>
+        <button id="menuBtn" class="icon-btn" aria-label="Menu">☰</button>
+      </div>
+    </header>
+
+    <div id="courtBar" class="court-bar hidden"></div>
+
+    <div class="table">
+      <!-- Play goes clockwise: you (bottom) → left → top (partner) → right -->
+      <div class="seat pos-top" data-pos="2"></div>
+      <div class="seat pos-left" data-pos="1"></div>
+      <div class="center">
+        <div class="trick">
+          <div class="slot pos-bottom" data-pos="0"></div>
+          <div class="slot pos-left" data-pos="1"></div>
+          <div class="slot pos-top" data-pos="2"></div>
+          <div class="slot pos-right" data-pos="3"></div>
+        </div>
+        <div id="centerMsg" class="center-msg"></div>
+      </div>
+      <div class="seat pos-right" data-pos="3"></div>
+    </div>
+
+    <!-- Thrown cards land here, face up on the table -->
+    <div id="throwLayer" class="throw-layer" aria-hidden="true"></div>
+
+    <!-- Team scoreboard: top-right -->
+    <aside id="scorePanel" class="score-panel" aria-label="Scoreboard"></aside>
+
+    <div class="me">
+      <div class="seat pos-bottom" data-pos="0"></div>
+      <div id="status" class="status"></div>
+      <button id="arrangeBtn" class="arrange-btn hidden">⇄ Rearrange</button>
+      <button id="claimBtn" class="claim-btn hidden" title="Your team has at least 4 tricks and your hand is certain to win the rest it needs">🃏 Throw cards &amp; win</button>
+    </div>
+    <div id="hand" class="hand"></div>
+
+    <!-- Red / black guess -->
+    <div id="guessModal" class="overlay top hidden">
+      <div class="modal">
+        <h2>Red or Black?</h2>
+        <p class="muted" id="guessHint">Your team guesses. Either of you can call it, and the first call counts.</p>
+        <div class="color-buttons">
+          <button class="color-btn red" data-color="red">♥ ♦<span>Red</span></button>
+          <button class="color-btn black" data-color="black">♠ ♣<span>Black</span></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Reveal (everyone sees) -->
+    <div id="revealModal" class="overlay hidden">
+      <div class="modal">
+        <p id="revealWho" class="reveal-who"></p>
+        <div class="reveal-card-wrap"><div id="revealCard" class="flip"></div></div>
+        <h2 id="revealResult"></h2>
+        <p id="revealNext" class="muted"></p>
+      </div>
+    </div>
+
+    <!-- Trump picker (only for the one player whose call it is) -->
+    <div id="trumpModal" class="overlay top hidden">
+      <div class="modal">
+        <h2 id="trumpTitle">Call trump</h2>
+        <p class="muted" id="trumpHint">Pick trump from your first 5 cards.</p>
+        <div id="suitPick">
+          <div class="suit-buttons">
+            <button class="suit-btn" data-suit="S">♠<span>Spades</span></button>
+            <button class="suit-btn red" data-suit="H">♥<span>Hearts</span></button>
+            <button class="suit-btn red" data-suit="D">♦<span>Diamonds</span></button>
+            <button class="suit-btn" data-suit="C">♣<span>Clubs</span></button>
+          </div>
+          <button id="passBtn" class="btn pass-btn">Pass to partner</button>
+          <button id="fourBtn" class="btn pass-btn">Ask for the four-card reveal</button>
+        </div>
+        <div id="methodCards" class="blind-cards"></div>
+        <div id="methodPick" class="blind-buttons">
+          <button class="blind-btn" data-method="highest"><b>BADA</b><span>Highest Card: the suit of the highest of the 4 cards becomes trump</span></button>
+          <button class="blind-btn" data-method="majority"><b>JYADA</b><span>Suit Majority: the suit with the most of the 4 cards becomes trump</span></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Four-card reveal (public: everyone sees the cards and the result) -->
+    <div id="fourModal" class="overlay hidden">
+      <div class="modal wide">
+        <p id="fourWho" class="reveal-who"></p>
+        <div id="fourCards" class="blind-cards"></div>
+        <h2 id="fourResult"></h2>
+      </div>
+    </div>
+
+    <!-- Round over -->
+    <div id="roundModal" class="overlay hidden">
+      <div class="modal">
+        <div id="roundBanner" class="banner"></div>
+        <h2 id="roundTitle"></h2>
+        <p id="roundDetail" class="muted"></p>
+        <div id="claimView" class="blind-cards claim-view"></div>
+        <div class="scoreboard" id="scoreboard"></div>
+        <button id="nextBtn" class="btn primary">Next game</button>
+      </div>
+    </div>
+
+    <!-- Your team's tricks: docked bottom-right -->
+    <aside id="teamPanel" class="team-panel">
+      <button id="tpHead" class="tp-head" aria-expanded="true">
+        <span>Your team's tricks <b id="tpCount">0</b></span>
+        <span class="tp-caret">▾</span>
+      </button>
+      <div id="tpBody" class="tp-body"></div>
+    </aside>
+
+    <!-- Menu -->
+    <div id="menuModal" class="overlay hidden">
+      <div class="modal">
+        <h2>Menu</h2>
+        <a class="btn" href="rules.html" target="_blank" rel="noopener">📖 Rulebook</a>
+        <button id="fourColorBtn" class="btn">🎨 4-colour suits: Off</button>
+        <button id="giveUpBtn" class="btn danger">🏳️ Give up this game</button>
+        <button id="copyLinkBtn2" class="btn">Copy room code</button>
+        <button id="leaveGameBtn" class="btn danger">Leave game</button>
+        <button id="closeMenuBtn" class="btn ghost">Close</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Chat (lobby + game) -->
+  <aside id="chatPanel" class="chat-panel hidden" aria-label="Chat">
+    <div class="chat-head">
+      <b>Table chat</b><span class="muted small">Everyone can see this</span>
+      <button id="chatClose" class="icon-btn" aria-label="Close chat">✕</button>
+    </div>
+    <div id="chatList" class="chat-list"></div>
+    <div class="quick-chat">
+      <button>Well played! 👏</button><button>Coat aa raha hai! 🔥</button><button>😂</button><button>Hurry up ⏰</button>
+    </div>
+    <form id="chatForm" class="chat-form">
+      <input id="chatInput" maxlength="200" placeholder="Say something…" autocomplete="off">
+      <button class="btn primary small">Send</button>
+    </form>
+  </aside>
+  <div id="chatPeek" class="chat-peek hidden"></div>
+
+  <!-- COAT CHADHANA celebration (everyone sees it) -->
+  <div id="coatModal" class="coat-overlay hidden" role="dialog" aria-labelledby="coatTitle">
+    <canvas id="confetti" class="confetti"></canvas>
+    <div class="coat-rays" aria-hidden="true"></div>
+    <div class="coat-card">
+      <div class="coat-crown" aria-hidden="true">👑</div>
+      <div class="coat-kicker" id="coatKicker"></div>
+      <h1 class="coat-title" id="coatTitle">COAT<br>CHADHANA</h1>
+      <div class="coat-duo" id="coatDuo"></div>
+      <div class="coat-how" id="coatHow"></div>
+      <div class="coat-tally" id="coatTally"></div>
+      <button id="coatContinue" class="btn primary coat-btn">Continue</button>
+    </div>
+  </div>
+
+  <!-- In-app confirm dialog (no browser pop-ups) -->
+  <div id="confirmModal" class="overlay confirm-overlay hidden">
+    <div class="modal">
+      <h2 id="confirmTitle"></h2>
+      <p id="confirmText" class="muted"></p>
+      <div class="confirm-row">
+        <button id="confirmNo" class="btn ghost">Cancel</button>
+        <button id="confirmYes" class="btn danger">Yes</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <div id="connBar" class="conn-bar hidden">Reconnecting…</div>
+
+  <script src="client.js"></script>
+</body>
+</html>

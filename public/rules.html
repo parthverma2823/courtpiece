@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Court Piece Rulebook</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♠</text></svg>">
+  <style>
+    :root { --gold: #e8c26a; --ink: #f4f1e8; --muted: #a9c4b5; --line: rgba(232,194,106,.25); --panel: rgba(6,30,20,.85); }
+    * { box-sizing: border-box; }
+    html { background: #062418; }
+    body {
+      margin: 0; color: var(--ink); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(ellipse at top, #0f5132 0%, #0a3a24 50%, #062418 100%); min-height: 100vh;
+    }
+    main { max-width: 760px; margin: 0 auto; padding: 28px 16px 60px; }
+    .card { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 24px 22px; }
+    h1 { font-family: Georgia, serif; color: var(--gold); text-align: center; margin: 0; font-size: 2.2rem; letter-spacing: 1px; }
+    .sub { text-align: center; color: var(--muted); margin: 4px 0 0; font-size: .95rem; }
+    .tag { text-align: center; margin: 10px 0 0; font-weight: 600; letter-spacing: .5px; }
+    h2 { font-family: Georgia, serif; color: var(--gold); margin: 28px 0 6px; font-size: 1.35rem; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
+    h3 { margin: 16px 0 4px; font-size: 1.02rem; }
+    p { margin: 6px 0; }
+    ul, ol { margin: 6px 0; padding-left: 22px; }
+    li { margin: 3px 0; }
+    .ex { background: rgba(0,0,0,.25); border-left: 3px solid var(--gold); padding: 8px 12px; border-radius: 6px; margin: 8px 0; font-size: .95rem; }
+    .coat { background: linear-gradient(135deg, rgba(160,20,30,.35), rgba(60,5,10,.35)); border: 1px solid rgba(255,80,80,.35); border-radius: 12px; padding: 4px 16px 12px; margin-top: 24px; }
+    .coat h2 { border-color: rgba(255,80,80,.35); }
+    .house { font-size: .9rem; color: var(--muted); }
+    .back { display: inline-block; margin-bottom: 14px; color: var(--gold); text-decoration: none; font-weight: 600; }
+    footer { text-align: center; color: var(--muted); font-size: .88rem; margin-top: 28px; }
+  </style>
+</head>
+<body>
+<main>
+  <a class="back" href="/">← Back to the game</a>
+  <div class="card">
+    <h1>COURT PIECE</h1>
+    <p class="sub">Official House Rules &amp; Gameplay Guide</p>
+    <p class="tag">4 Players &nbsp;|&nbsp; 2 Partnerships &nbsp;|&nbsp; 52-Card Deck &nbsp;|&nbsp; First to 7 Tricks</p>
+
+    <h2>1. Game Setup</h2>
+    <h3>1.1 Players and Teams</h3>
+    <p>Court Piece is played by four players divided into two teams of two. Teammates sit opposite each other. The teams compete to win tricks throughout the round.</p>
+    <h3>1.2 Cards and Ranking</h3>
+    <p>The game uses a standard 52-card deck with no Jokers. The four suits are Hearts, Diamonds, Clubs and Spades. Cards rank from highest to lowest: Ace, King, Queen, Jack, 10, 9, 8, 7, 6, 5, 4, 3, 2. Suits have no inherent ranking; the trump suit determines which suit has trump power.</p>
+    <h3>1.3 Objective</h3>
+    <p>The objective is to win at least seven of the 13 available tricks. A team wins immediately when it secures its seventh trick.</p>
+
+    <h2>2. Initial Toss</h2>
+    <h3>2.1 Calling the Colour</h3>
+    <p>One player calls either Red or Black. A random card is drawn from the shuffled deck and revealed. There is an equal probability of drawing a red or black card.</p>
+    <h3>2.2 Toss Outcome</h3>
+    <ul>
+      <li>If the caller guesses correctly, the caller becomes the opening player and receives the first five-card packet.</li>
+      <li>If the caller guesses incorrectly, the player immediately to the caller’s left becomes the opening player, and the caller deals the first five cards to that player.</li>
+    </ul>
+    <p>The revealed toss card is returned to the deck, which is shuffled again before the main deal. The opening player gets the first opportunity to select trump and leads the opening trick.</p>
+
+    <h2>3. Dealing</h2>
+    <p>Cards are dealt in three consecutive rounds. In each round, the same-sized packet is dealt to each player in sequence before moving to the next round.</p>
+    <h3>3.1 First Round – Five Cards</h3>
+    <p>Each player receives five cards in sequence. At the end of this round, every player has five cards (20 cards distributed in total). The opening player examines their five cards and begins the trump-selection process.</p>
+    <h3>3.2 Second Round – Four Cards</h3>
+    <p>The next four-card packets are distributed in sequence. If the opening player’s teammate requests a four-card reveal, the opening player’s next four cards are exposed publicly and count as part of that player’s hand. The other players receive their respective four-card packets.</p>
+    <h3>3.3 Third Round – Final Four Cards</h3>
+    <p>After the trump suit has been established and the second dealing round is complete, each player receives their final four-card packet. Every player finishes with 13 cards.</p>
+    <p>The full dealing sequence is: 5, 5, 5, 5 → 4, 4, 4, 4 → 4, 4, 4, 4. In other words, each player receives 5–4–4 cards.</p>
+
+    <h2>4. Trump Selection</h2>
+    <p>The opening player gets the first opportunity to select the trump suit based on their initial five cards. They may declare a suit themselves or pass the decision to their teammate.</p>
+    <h3>4.1 Option A – Direct Trump Declaration</h3>
+    <p>After examining their initial five cards, the opening player may declare any one of the four suits (Hearts, Diamonds, Clubs or Spades) as trump. The declaration is final for the round.</p>
+    <h3>4.2 Option B – Pass to the Teammate</h3>
+    <p>If unsure, the opening player may pass the decision to their teammate. The teammate then examines their own initial five cards and chooses one of two options:</p>
+    <ul>
+      <li>Declare any one of the four suits as trump. The declaration is final.</li>
+      <li>Request that the opening player reveal their next four cards publicly. This begins the Four-Card Trump Selection process.</li>
+    </ul>
+
+    <h2>5. Four-Card Trump Selection</h2>
+    <p>This process occurs only if the teammate requests the reveal. The opening player exposes their next four cards face up for all players to see. The opening player then chooses one of two methods to determine trump.</p>
+    <h3>5.1 Method A – Suit Majority</h3>
+    <p>Count how many of the four revealed cards belong to each suit. The suit appearing most frequently becomes trump.</p>
+    <p class="ex">Example: 8 of Hearts, King of Hearts, 5 of Spades and 3 of Clubs gives Hearts two cards, Spades one, Clubs one and Diamonds zero. Hearts becomes trump.</p>
+    <h3>5.2 Method B – Highest Card</h3>
+    <p>Identify the highest-ranking card among the four revealed cards. The suit of that card becomes trump.</p>
+    <p class="ex">Example: With 8 of Hearts, King of Hearts, 5 of Spades and 3 of Clubs, the King of Hearts is the highest card, so Hearts becomes trump.</p>
+    <h3>5.3 Tie-Breaking</h3>
+    <ul>
+      <li>If Suit Majority is tied between two or more suits, use Highest Card to compare the tied suits. The highest-ranking card among those suits determines trump.</li>
+      <li>If Highest Card is tied because two or more cards share the highest rank, use Suit Majority to compare the tied suits. The suit with the greater frequency wins.</li>
+      <li>If both methods remain tied, the opening player makes the final choice and may select any one of the four suits as trump. Their decision is final.</li>
+    </ul>
+    <h3>5.4 Finalising Trump</h3>
+    <p>Once determined, the trump suit remains unchanged for the entire round. The four revealed cards are retained as part of the opening player’s hand and count towards their 13 cards.</p>
+
+    <h2>6. Completing the Deal</h2>
+    <p>After trump is declared, the second dealing round is completed, followed by the final four-card packets. If the four-card reveal was used, those four exposed cards already count towards the opening player’s second packet. At the end, all four players must have exactly 13 cards, accounting for all 52 cards in the deck.</p>
+
+    <h2>7. Gameplay – Playing the Tricks</h2>
+    <p>Once all players have 13 cards, normal Court Piece gameplay begins. The opening player leads the first trick.</p>
+    <h3>7.1 Starting a Trick</h3>
+    <p>The opening player plays any one card face up. This establishes the suit that the other players must follow, wherever possible. Each of the other three players then plays one card in turn. A trick consists of four cards.</p>
+    <h3>7.2 Following Suit</h3>
+    <p>Every player must follow the suit led if they hold at least one card of that suit. A player cannot play a different suit or a trump card while they still hold a card of the led suit.</p>
+    <h3>7.3 When Unable to Follow Suit</h3>
+    <p>If a player has no card of the suit led, they may play any card from their hand, including a trump card or a card of another suit. Playing trump is permitted but not compulsory.</p>
+    <h3>7.4 Determining the Winner</h3>
+    <ul>
+      <li>If one or more trump cards are played, the highest-ranking trump card wins the trick.</li>
+      <li>If no trump card is played, the highest-ranking card of the suit originally led wins.</li>
+      <li>Cards from other non-trump suits cannot win the trick.</li>
+    </ul>
+    <h3>7.5 Collecting Tricks</h3>
+    <p>After all four players have played, the winner collects the four cards. The trick is credited to the winner’s team, regardless of which teammate won it. Each team keeps a separate count of its tricks.</p>
+    <h3>7.6 Leading the Next Trick</h3>
+    <p>The player who wins a trick leads the next one and may play any card remaining in their hand. Play continues until a team reaches seven tricks.</p>
+
+    <h2>8. Winning the Round</h2>
+    <p>There are 13 tricks in a complete deal. The first team to win seven tricks is declared the winner. The round ends immediately once a team secures its seventh trick; the remaining tricks need not be played.</p>
+
+    <h2>9. Complete Game Flow</h2>
+    <ol>
+      <li>Colour toss determines the opening player.</li>
+      <li>First dealing round: five cards to each player.</li>
+      <li>Opening player declares trump or passes to their teammate.</li>
+      <li>If passed, teammate declares trump or requests the four-card reveal.</li>
+      <li>If requested, opening player reveals four cards and chooses Suit Majority or Highest Card.</li>
+      <li>Apply the alternative method as a tie-breaker; if both methods remain tied, the opening player chooses trump.</li>
+      <li>Finalise the trump suit.</li>
+      <li>Complete the second and third dealing rounds, leaving every player with 13 cards.</li>
+      <li>Opening player leads the first trick.</li>
+      <li>Continue with normal Court Piece trick-taking rules.</li>
+      <li>First team to seven tricks wins.</li>
+    </ol>
+
+    <div class="coat">
+      <h2>10. COAT CHADHANA – THE COAT SWEEP</h2>
+      <p>Coat Chadhana is a rare and highly prestigious achievement in this version of Court Piece. It represents complete dominance by one team and is treated as an ultimate conquest. A team can achieve Coat Chadhana in either of the following two ways:</p>
+      <h3>10.1 Seven Consecutive Tricks</h3>
+      <p>A team achieves Coat Chadhana if it wins the first seven tricks of a game consecutively, without allowing the opposing team to win even one trick. Since the team has secured seven tricks in a row, it wins the game immediately. This is the trick-based form of Coat Chadhana.</p>
+      <h3>10.2 Seven Consecutive Games</h3>
+      <p>A team also achieves Coat Chadhana if it wins seven complete games in succession without the opposing team winning a single game during that streak. This is the game-based form of Coat Chadhana and represents sustained dominance across multiple games.</p>
+      <h3>10.3 Recognition</h3>
+      <p>Coat Chadhana is not an ordinary game win. It is a special distinction of exceptional value and prestige. The players should recognise it as a major achievement. The two conditions above are alternative ways of earning the same distinction.</p>
+    </div>
+
+    <h2>11. Quick Rules Reference</h2>
+    <ul>
+      <li>Four players form two fixed partnerships; teammates sit opposite.</li>
+      <li>Each player finishes with 13 cards.</li>
+      <li>The toss determines the opening player.</li>
+      <li>Cards are dealt in three rounds: 5, then 4, then 4 cards per player.</li>
+      <li>The opening player has the first chance to declare trump and may pass once to their teammate.</li>
+      <li>The teammate may declare trump or request a public reveal of the opening player’s next four cards.</li>
+      <li>The opening player chooses Suit Majority or Highest Card to determine trump.</li>
+      <li>The other method breaks a tie; if both remain tied, the opening player chooses the suit.</li>
+      <li>Trump remains unchanged for the round.</li>
+      <li>Players must follow the suit led if they can.</li>
+      <li>A trump card beats any non-trump card.</li>
+      <li>If no trump is played, the highest card of the led suit wins.</li>
+      <li>The winner of each trick leads the next trick.</li>
+      <li>The first team to win seven tricks wins the round.</li>
+      <li>Coat Chadhana is the special Coat Sweep: either seven consecutive tricks in one game, or seven consecutive game wins without the opponents winning a game.</li>
+    </ul>
+
+    <h2>Table Notes (this app)</h2>
+    <ul class="house">
+      <li><b>Table rule (replaces the order in §5):</b> the opening player says <b>BADA</b> (Highest Card) or <b>JYADA</b> (Suit Majority) <b>before</b> the four cards are opened. The tie-breaks in §5.3 still apply.</li>
+      <li><b>Throwing the cards:</b> once a team has <b>at least 4 tricks</b>, a player whose own hand is <b>certain</b> to win the rest of the tricks their team needs may throw their hand face up on the table. Their team wins the game straight away. (This doesn’t count as a 7–0 Coat.) A hand counts as certain when:
+        <ul>
+          <li><b>Top trumps:</b> each trump higher than every trump still in play wins whatever trick it’s played in. For example, 6 tricks in plus the biggest trump left is a sure win, and so is 4 tricks in plus the top 3 trumps.</li>
+          <li><b>On lead, drawing trumps:</b> if it’s your lead and your top trumps are enough to pull out every other trump still in play, then all your trumps win, and so do your cards in other suits that are higher than every card of that suit still in play.</li>
+          <li>A trump on the table in the current trick still counts as in play.</li>
+        </ul>
+      </li>
+      <li><b>Giving up:</b> during a game, any player may give up for their team. The opponents win that game, and it counts towards their game streak.</li>
+      <li>The scoreboard (top right) shows each duo with their face-down pile of tricks this game, games won and Coats.</li>
+      <li>The colour toss happens once, at the start of a match. After that, if the opening player’s team wins a game, the same player opens the next one. If they lose, the opening player passes to the next player on the left.</li>
+      <li>Play goes clockwise: the next player is on your left.</li>
+      <li>Everyone’s hand is private, partner included. Your team can review the tricks it has won (bottom-right panel).</li>
+      <li>The table turns red when a team has won the first 6 tricks (one trick from Coat Chadhana). A red banner shows when a team has won 6 games in a row.</li>
+    </ul>
+  </div>
+  <footer>END OF RULEBOOK. Any additional scoring system or special variations should be agreed upon separately before play.</footer>
+</main>
+</body>
+</html>

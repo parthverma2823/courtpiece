@@ -1,0 +1,14 @@
+# Render Blueprint: one click on render.com sets up the game server.
+# Render gives the app a PORT env var; server.js already listens on process.env.PORT.
+services:
+  - type: web
+    name: courtpiece
+    runtime: node
+    plan: free
+    buildCommand: npm ci
+    startCommand: node server.js
+    healthCheckPath: /
+    autoDeploy: true          # every push to GitHub redeploys automatically
+    envVars:
+      - key: NODE_VERSION
+        value: "22"

@@ -15,6 +15,8 @@ const DEAL_MS = +process.env.DEAL_MS || 1700;         // ms each packet (5, then
 const TAKEOVER_MS = 30_000;       // bot plays for a disconnected player after this
 const ROOM_IDLE_MS = 15 * 60_000; // empty rooms are deleted after this
 const CHAT_MAX = 100;
+const SHOW_MS = 8000;           // 👁 a player's hand stays face up for everyone this long
+const GIVEUP_ASK_MS = 30_000;   // a give-up request lapses if the partner doesn't answer
 const CLAIM_MIN_TRICKS = 4; // "4 haath": tricks a team needs before a player may throw the cards
 const BOT_NAMES = ['Bot Rani', 'Bot Raja', 'Bot Ghulam', 'Bot Ikka'];
 const TEAM = ['A', 'B'];
@@ -148,6 +150,8 @@ class Room {
     this.trumpStage = null;  // 'speaker' | 'partner' | 'method' | 'free'
     this.trumpTurn = -1;
     this.turn = -1;
+    this.clearGiveUp();
+    this.clearShown();
 
     if (this.speaker === null) {
       // §2 Initial toss (first game of the match): a random team calls the colour; either partner may call.
@@ -381,14 +385,73 @@ class Room {
     this.endRound(G.teamOf(seat), { how: 'claim', seat, hand, need });
   }
 
+  // Giving up needs the partner's OK. A bot partner (or a bot playing for an absent one) agrees at once.
+  // If the partner asks while a request from the other side is open, that counts as agreeing.
   concede(seat) {
     if (!['dealing', 'trump', 'fourResult', 'playing'].includes(this.state) || seat < 0) return;
-    this.sys(`🏳️ ${this.name(seat)} gave up the game for Team ${TEAM[G.teamOf(seat)]}.`);
-    this.endRound(1 - G.teamOf(seat), { how: 'concede', seat });
+    const mate = partnerOf(seat), req = this.giveUp;
+    if (req && req.seat === seat) return; // already waiting
+    if ((req && req.seat === mate) || this.isBotSeat(mate)) {
+      const by = req && req.seat === mate ? mate : seat;
+      this.clearGiveUp();
+      this.sys(`🏳️ ${this.name(by)} gave up the game for Team ${TEAM[G.teamOf(seat)]}${this.isBotSeat(mate) && by === seat ? '' : ` and ${this.name(partnerOf(by))} agreed`}.`);
+      return this.endRound(1 - G.teamOf(seat), { how: 'concede', seat: by });
+    }
+    this.clearGiveUp();
+    const round = this.roundNo;
+    this.giveUp = { seat, timer: setTimeout(() => {
+      if (this.roundNo !== round || !this.giveUp || this.giveUp.seat !== seat) return;
+      this.giveUp = null;
+      this.sys(`${this.name(mate)} didn't answer, so ${this.name(seat)}'s request to give up was dropped.`);
+      this.broadcast();
+    }, GIVEUP_ASK_MS) };
+    this.sys(`🏳️ ${this.name(seat)} wants to give up this game. Waiting for ${this.name(mate)} to agree.`);
+    this.broadcast();
+  }
+
+  // The partner says no, or the asker takes it back.
+  rejectConcede(seat) {
+    const req = this.giveUp;
+    if (!req || (seat !== req.seat && seat !== partnerOf(req.seat))) return;
+    this.clearGiveUp();
+    this.sys(seat === req.seat ? `${this.name(seat)} took back the request to give up.` : `${this.name(seat)} said no. The game goes on!`);
+    this.broadcast();
+  }
+
+  clearGiveUp() {
+    if (this.giveUp) clearTimeout(this.giveUp.timer);
+    this.giveUp = null;
+  }
+
+  // 👁 Show your own hand to the whole table for a few seconds (press again to hide it sooner).
+  showHand(seat) {
+    if (!['trump', 'fourResult', 'dealing', 'playing'].includes(this.state) || seat < 0 || !this.hands[seat].length) return;
+    this.shown ||= {};
+    const cur = this.shown[seat];
+    if (cur) {
+      clearTimeout(cur.timer);
+      delete this.shown[seat];
+      return this.broadcast();
+    }
+    const round = this.roundNo;
+    this.shown[seat] = { until: Date.now() + SHOW_MS, timer: setTimeout(() => {
+      if (this.roundNo !== round || !this.shown[seat]) return;
+      delete this.shown[seat];
+      this.broadcast();
+    }, SHOW_MS) };
+    this.sys(`👁 ${this.name(seat)} is showing their cards to everyone.`);
+    this.broadcast();
+  }
+
+  clearShown() {
+    for (const k in this.shown || {}) clearTimeout(this.shown[k].timer);
+    this.shown = {};
   }
 
   endRound(team, end = { how: 'tricks' }) {
     this.busy = false;
+    this.clearGiveUp();
+    this.clearShown();
     // §10.1 Trick-based Coat Chadhana: the first seven tricks, opponents with none (7–0). Only by actually playing them.
     const coatTricks = end.how === 'tricks' && this.tricksWon[1 - team] === 0;
     // §10.2 Game-based Coat Chadhana: seven consecutive game wins.
@@ -499,6 +562,9 @@ class Room {
       score: this.score,
       result: this.result || null,
       roundNo: this.roundNo,
+      giveUp: this.giveUp ? { seat: this.giveUp.seat } : null,
+      // 👁 hands their owners chose to show the table right now: { seat: { cards, until } }
+      shownHands: Object.fromEntries(Object.entries(this.shown || {}).map(([s, v]) => [s, { cards: this.hands[s], until: v.until }])),
     };
   }
 
@@ -637,6 +703,12 @@ wss.on('connection', (ws) => {
         return;
       case 'concede':
         if (room) room.concede(seat);
+        return;
+      case 'concedeNo':
+        if (room) room.rejectConcede(seat);
+        return;
+      case 'showHand':
+        if (room) room.showHand(seat);
         return;
       case 'next':
         if (room && room.state === 'roundOver') room.startRound();

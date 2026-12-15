@@ -141,6 +141,7 @@
       <div class="seat pos-bottom" data-pos="0"></div>
       <div id="status" class="status"></div>
       <button id="arrangeBtn" class="arrange-btn hidden">⇄ Rearrange</button>
+      <button id="eyeBtn" class="arrange-btn eye-btn hidden">👁 Show cards</button>
       <button id="claimBtn" class="claim-btn hidden" title="Your team has at least 4 tricks and your hand is certain to win the rest it needs">🃏 Throw cards &amp; win</button>
     </div>
     <div id="hand" class="hand"></div>
@@ -263,6 +264,18 @@
       <div class="coat-how" id="coatHow"></div>
       <div class="coat-tally" id="coatTally"></div>
       <button id="coatContinue" class="btn primary coat-btn">Continue</button>
+    </div>
+  </div>
+
+  <!-- Give up: the partner must agree -->
+  <div id="giveUpModal" class="overlay confirm-overlay hidden">
+    <div class="modal">
+      <h2 id="guTitle"></h2>
+      <p id="guText" class="muted"></p>
+      <div class="confirm-row">
+        <button id="guNo" class="btn ghost">No</button>
+        <button id="guYes" class="btn danger">🏳️ Yes, give up</button>
+      </div>
     </div>
   </div>
 

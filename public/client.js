@@ -83,6 +83,8 @@
     alarm() { for (let i = 0; i < 3; i++) { this.tone(880, 0.12, i * 0.22, 'square', 0.08); this.tone(660, 0.12, i * 0.22 + 0.11, 'square', 0.08); } },
     win() { [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.25, i * 0.12, 'triangle', 0.18)); },
     pop() { this.tone(1200, 0.06, 0, 'sine', 0.12); },
+    // "Ti-ding": your turn while you're in another tab or app
+    ding() { this.tone(1319, 0.18, 0, 'sine', 0.32); this.tone(1760, 0.45, 0.13, 'sine', 0.32); },
     // Coat Chadhana: royal fanfare, then fireworks (rocket whistles + bangs)
     fanfare() {
       [[523, 0], [523, .14], [523, .28], [659, .42], [784, .7], [659, .98], [784, 1.12], [1047, 1.4]].forEach(([f, t]) => {
@@ -173,8 +175,18 @@
     }
   }
 
+  // Is it this player's move? (play a card, make the trump call, or call the toss)
+  const myMove = (x) => !!x && ((x.state === 'playing' && x.turn === x.you)
+    || (x.state === 'trump' && x.trumpTurn === x.you)
+    || (x.state === 'guess' && x.guessTeam === x.you % 2));
+  const away = () => document.hidden || !document.hasFocus();
+
   function sounds(a, b) {
     if (!a || !b) return;
+    if (myMove(b) && !(myMove(a) && a.roundNo === b.roundNo && a.state === b.state) && away()) {
+      Sound.ding();
+      flashTitle();
+    }
     if (b.state === 'guess' && (a.state !== 'guess' || a.roundNo !== b.roundNo)) Sound.shuffle();
     if (b.state === 'reveal' && a.state !== 'reveal') {
       Sound.flip();
@@ -192,6 +204,19 @@
       if (r && (r.coatTricks || r.coatGames)) (r.team === b.you % 2 ? Sound.fanfare() : Sound.sadTrombone());
       else Sound.win();
     }
+  }
+
+  // Blink the tab title until the player comes back
+  const baseTitle = document.title;
+  let titleTimer = null;
+  function flashTitle() {
+    if (titleTimer) return;
+    let on = false;
+    titleTimer = setInterval(() => {
+      if (!away()) { clearInterval(titleTimer); titleTimer = null; document.title = baseTitle; return; }
+      on = !on;
+      document.title = on ? '🔔 Your turn!' : baseTitle;
+    }, 900);
   }
 
   // ---------- helpers ----------
@@ -530,6 +555,8 @@
       const badges = [];
       if (seat === S.caller) badges.push('<span class="badge caller">Trump caller</span>');
       if (isActing(seat)) badges.push(`<span class="badge guess">${actingLabel}</span>`);
+      const shown = S.shownHands && S.shownHands[seat];
+      if (shown) badges.push('<span class="badge shown">👁 Showing cards</span>');
       if (p && !p.connected && !p.isBot) badges.push(`<span class="badge off">${p.botControl ? 'Bot playing' : 'Offline'}</span>`);
 
       el.innerHTML = `
@@ -538,7 +565,14 @@
         <div class="cards-area"></div>
         <div class="pmeta">${badges.join('')}</div>`;
       const area = el.querySelector('.cards-area');
-      if (pos !== 0) {
+      if (pos !== 0 && shown) {
+        // They chose to show their hand to everyone (👁), for a few seconds
+        const row = document.createElement('div');
+        row.className = 'shown-cards';
+        shown.cards.forEach((c) => row.appendChild(cardEl(c)));
+        area.appendChild(row);
+        area.insertAdjacentHTML('beforeend', `<div class="pmeta">${shown.cards.length} cards</div>`);
+      } else if (pos !== 0) {
         // Everyone else's cards — partner included — are face down.
         const n = S.handCounts[seat];
         const backs = document.createElement('div');
@@ -602,7 +636,10 @@
 
     // Hand
     const hand = $('hand');
-    const prevHandLen = prev && prev.roundNo === S.roundNo ? prev.hand.length : 0;
+    // Compare only with this same game's hand: a card left over from the last game is NOT "already held".
+    const prevHand = prev && prev.roundNo === S.roundNo ? prev.hand : [];
+    const prevHandLen = prevHand.length;
+    if (!prev || prev.roundNo !== S.roundNo) oldHand.clear(); // no gliding from last game's positions
     hand.innerHTML = '';
     hand.classList.toggle('active', myTurn);
     // ⇄ Rearrange: offered only when trump-first forces two same-colour suits side by side
@@ -614,7 +651,7 @@
     let prevSuit = null;
     displaySort(S.hand, S.trump).forEach((c, i) => {
       const legal = S.legal.includes(c);
-      const isNewDeal = S.hand.length > prevHandLen && prev?.hand && !prev.hand.includes(c);
+      const isNewDeal = S.hand.length > prevHandLen && !prevHand.includes(c);
       const el = cardEl(c, `${legal ? 'legal' : ''} ${prevSuit && prevSuit !== suitOf(c) ? 'gap' : ''} ${isNewDeal ? 'dealt' : ''}`);
       prevSuit = suitOf(c);
       if (pending && pending.card === c) el.style.visibility = 'hidden';
@@ -654,6 +691,34 @@
     renderTeamPanel();
     renderScorePanel();
     $('claimBtn').classList.toggle('hidden', !S.canClaim);
+    const canShow = ['trump', 'fourResult', 'dealing', 'playing'].includes(S.state) && S.hand.length > 0;
+    const showing = !!(S.shownHands && S.shownHands[S.you]);
+    $('eyeBtn').classList.toggle('hidden', !canShow);
+    $('eyeBtn').classList.toggle('on', showing);
+    $('eyeBtn').textContent = showing ? '🙈 Hide cards' : '👁 Show cards';
+    $('eyeBtn').title = showing ? 'Everyone can see your cards right now. Click to hide them.' : 'Show your cards to everyone for 8 seconds';
+    renderGiveUp();
+  }
+
+  // Give up needs the partner's OK: the partner gets a yes/no card, the asker sees a waiting card.
+  function renderGiveUp() {
+    const g = S.giveUp;
+    const inGame = ['dealing', 'trump', 'fourResult', 'playing'].includes(S.state);
+    const mine = g && g.seat === S.you, partners = g && g.seat === (S.you + 2) % 4;
+    $('giveUpModal').classList.toggle('hidden', !(inGame && (mine || partners)));
+    if (!inGame || !g) return;
+    const opp = `${nameOf(1 - myTeam())} & ${nameOf(1 - myTeam() + 2)}`;
+    if (partners) {
+      $('guTitle').textContent = `${nameOf(g.seat)} wants to give up`;
+      $('guText').textContent = `If you agree, ${opp} win this game. Do you agree?`;
+      $('guYes').classList.remove('hidden');
+      $('guNo').textContent = 'No, keep playing';
+    } else {
+      $('guTitle').textContent = 'Waiting for your partner…';
+      $('guText').textContent = `${nameOf((S.you + 2) % 4)} has to agree before your team gives up.`;
+      $('guYes').classList.add('hidden');
+      $('guNo').textContent = 'Cancel request';
+    }
   }
 
   // Top-right scoreboard: each duo by name, their combined face-down trick pile, games and coats.
@@ -1107,7 +1172,11 @@
     $('menuModal').classList.add('hidden');
     if (!S || !['dealing', 'trump', 'fourResult', 'playing'].includes(S.state)) return toast('You can only give up during a game.');
     const opp = `${nameOf(1 - myTeam())} & ${nameOf(1 - myTeam() + 2)}`;
-    ask('Give up this game?', `Your team concedes and ${opp} win this game. The match continues with the next game.`, '🏳️ Give up', () => send({ type: 'concede' }));
+    if (S.giveUp && S.giveUp.seat === S.you) return toast('Waiting for your partner to agree.');
+    const mate = (S.you + 2) % 4, p = S.players[mate];
+    const needOk = p && !p.isBot && !p.botControl;
+    ask('Give up this game?', `${needOk ? `${nameOf(mate)} must agree first. If they do, ` : 'Your team concedes and '}${opp} win this game. The match continues with the next game.`,
+      needOk ? '🏳️ Ask partner' : '🏳️ Give up', () => send({ type: 'concede' }));
   };
   $('claimBtn').onclick = () => {
     const have = S.tricksWon[myTeam()], need = 7 - have;
@@ -1122,6 +1191,9 @@
   $('fourBtn').onclick = () => send({ type: 'requestFour' });
   $$('.blind-btn').forEach((b) => (b.onclick = () => send({ type: 'method', method: b.dataset.method })));
   $('nextBtn').onclick = () => send({ type: 'next' });
+  $('guYes').onclick = () => send({ type: 'concede' });
+  $('guNo').onclick = () => send({ type: 'concedeNo' });
+  $('eyeBtn').onclick = () => send({ type: 'showHand' });
   $('menuBtn').onclick = () => $('menuModal').classList.remove('hidden');
   $('closeMenuBtn').onclick = () => $('menuModal').classList.add('hidden');
   $('menuModal').onclick = (e) => { if (e.target.id === 'menuModal') $('menuModal').classList.add('hidden'); };

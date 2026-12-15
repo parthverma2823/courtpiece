@@ -610,11 +610,3 @@ body.four-color .card.suit-D { color: #1857c4; }
   *, *::before { animation: none !important; transition: none !important; }
 }
 .coat-kicker:empty { display: none; }
-
-/* 👁 Show cards: a player's hand shown face up to everyone for a few seconds */
-.eye-btn.on { background: rgba(232,194,106,.25); }
-.badge.shown { background: #2f6a7a; }
-.shown-cards { display: flex; --shown-cw: clamp(24px, 3.8vh, 36px); }
-.shown-cards .card { --cw: var(--shown-cw); margin-left: calc(var(--shown-cw) * -0.45); }
-.shown-cards .card:first-child { margin-left: 0; }
-@media (max-width: 700px) { .shown-cards { --shown-cw: 18px; } }

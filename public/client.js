@@ -555,8 +555,6 @@
       const badges = [];
       if (seat === S.caller) badges.push('<span class="badge caller">Trump caller</span>');
       if (isActing(seat)) badges.push(`<span class="badge guess">${actingLabel}</span>`);
-      const shown = S.shownHands && S.shownHands[seat];
-      if (shown) badges.push('<span class="badge shown">👁 Showing cards</span>');
       if (p && !p.connected && !p.isBot) badges.push(`<span class="badge off">${p.botControl ? 'Bot playing' : 'Offline'}</span>`);
 
       el.innerHTML = `
@@ -565,14 +563,7 @@
         <div class="cards-area"></div>
         <div class="pmeta">${badges.join('')}</div>`;
       const area = el.querySelector('.cards-area');
-      if (pos !== 0 && shown) {
-        // They chose to show their hand to everyone (👁), for a few seconds
-        const row = document.createElement('div');
-        row.className = 'shown-cards';
-        shown.cards.forEach((c) => row.appendChild(cardEl(c)));
-        area.appendChild(row);
-        area.insertAdjacentHTML('beforeend', `<div class="pmeta">${shown.cards.length} cards</div>`);
-      } else if (pos !== 0) {
+      if (pos !== 0) {
         // Everyone else's cards — partner included — are face down.
         const n = S.handCounts[seat];
         const backs = document.createElement('div');
@@ -691,12 +682,6 @@
     renderTeamPanel();
     renderScorePanel();
     $('claimBtn').classList.toggle('hidden', !S.canClaim);
-    const canShow = ['trump', 'fourResult', 'dealing', 'playing'].includes(S.state) && S.hand.length > 0;
-    const showing = !!(S.shownHands && S.shownHands[S.you]);
-    $('eyeBtn').classList.toggle('hidden', !canShow);
-    $('eyeBtn').classList.toggle('on', showing);
-    $('eyeBtn').textContent = showing ? '🙈 Hide cards' : '👁 Show cards';
-    $('eyeBtn').title = showing ? 'Everyone can see your cards right now. Click to hide them.' : 'Show your cards to everyone for 8 seconds';
     renderGiveUp();
   }
 
@@ -1193,7 +1178,6 @@
   $('nextBtn').onclick = () => send({ type: 'next' });
   $('guYes').onclick = () => send({ type: 'concede' });
   $('guNo').onclick = () => send({ type: 'concedeNo' });
-  $('eyeBtn').onclick = () => send({ type: 'showHand' });
   $('menuBtn').onclick = () => $('menuModal').classList.remove('hidden');
   $('closeMenuBtn').onclick = () => $('menuModal').classList.add('hidden');
   $('menuModal').onclick = (e) => { if (e.target.id === 'menuModal') $('menuModal').classList.add('hidden'); };

@@ -15,7 +15,6 @@ const DEAL_MS = +process.env.DEAL_MS || 1700;         // ms each packet (5, then
 const TAKEOVER_MS = 30_000;       // bot plays for a disconnected player after this
 const ROOM_IDLE_MS = 15 * 60_000; // empty rooms are deleted after this
 const CHAT_MAX = 100;
-const SHOW_MS = 8000;           // 👁 a player's hand stays face up for everyone this long
 const GIVEUP_ASK_MS = 30_000;   // a give-up request lapses if the partner doesn't answer
 const CLAIM_MIN_TRICKS = 4; // "4 haath": tricks a team needs before a player may throw the cards
 const BOT_NAMES = ['Bot Rani', 'Bot Raja', 'Bot Ghulam', 'Bot Ikka'];
@@ -151,7 +150,6 @@ class Room {
     this.trumpTurn = -1;
     this.turn = -1;
     this.clearGiveUp();
-    this.clearShown();
 
     if (this.speaker === null) {
       // §2 Initial toss (first game of the match): a random team calls the colour; either partner may call.
@@ -423,35 +421,9 @@ class Room {
     this.giveUp = null;
   }
 
-  // 👁 Show your own hand to the whole table for a few seconds (press again to hide it sooner).
-  showHand(seat) {
-    if (!['trump', 'fourResult', 'dealing', 'playing'].includes(this.state) || seat < 0 || !this.hands[seat].length) return;
-    this.shown ||= {};
-    const cur = this.shown[seat];
-    if (cur) {
-      clearTimeout(cur.timer);
-      delete this.shown[seat];
-      return this.broadcast();
-    }
-    const round = this.roundNo;
-    this.shown[seat] = { until: Date.now() + SHOW_MS, timer: setTimeout(() => {
-      if (this.roundNo !== round || !this.shown[seat]) return;
-      delete this.shown[seat];
-      this.broadcast();
-    }, SHOW_MS) };
-    this.sys(`👁 ${this.name(seat)} is showing their cards to everyone.`);
-    this.broadcast();
-  }
-
-  clearShown() {
-    for (const k in this.shown || {}) clearTimeout(this.shown[k].timer);
-    this.shown = {};
-  }
-
   endRound(team, end = { how: 'tricks' }) {
     this.busy = false;
     this.clearGiveUp();
-    this.clearShown();
     // §10.1 Trick-based Coat Chadhana: the first seven tricks, opponents with none (7–0). Only by actually playing them.
     const coatTricks = end.how === 'tricks' && this.tricksWon[1 - team] === 0;
     // §10.2 Game-based Coat Chadhana: seven consecutive game wins.
@@ -563,8 +535,6 @@ class Room {
       result: this.result || null,
       roundNo: this.roundNo,
       giveUp: this.giveUp ? { seat: this.giveUp.seat } : null,
-      // 👁 hands their owners chose to show the table right now: { seat: { cards, until } }
-      shownHands: Object.fromEntries(Object.entries(this.shown || {}).map(([s, v]) => [s, { cards: this.hands[s], until: v.until }])),
     };
   }
 
@@ -706,9 +676,6 @@ wss.on('connection', (ws) => {
         return;
       case 'concedeNo':
         if (room) room.rejectConcede(seat);
-        return;
-      case 'showHand':
-        if (room) room.showHand(seat);
         return;
       case 'next':
         if (room && room.state === 'roundOver') room.startRound();

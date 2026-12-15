@@ -35,9 +35,7 @@ const MIME = {
 };
 
 // ---------- Soundboard ----------
-// Built-in effects are synthesised in the browser. Clips are whatever audio files sit in public/sounds/
-// (read fresh each time, so new files show up without a restart).
-const SFX_BUILTIN = ['airhorn', 'rimshot', 'drumroll', 'boing', 'trombone', 'fanfare'];
+// The clips are whatever audio files sit in public/sounds/ (read fresh each time, so new files show up without a restart).
 const SFX_DIR = path.join(PUBLIC, 'sounds');
 const SFX_EXT = new Set(['.mp3', '.ogg', '.wav', '.m4a', '.webm']);
 const SFX_GAP_MS = 1500; // per player, so nobody can spam the table
@@ -662,7 +660,7 @@ wss.on('connection', (ws) => {
       case 'sfx': {
         if (!room) return;
         const id = String(msg.id || '');
-        const ok = SFX_BUILTIN.includes(id) || soundClips().some((c) => c.id === id);
+        const ok = soundClips().some((c) => c.id === id);
         const now = Date.now();
         if (!ok || now - (ws.lastSfx || 0) < SFX_GAP_MS) return;
         ws.lastSfx = now;

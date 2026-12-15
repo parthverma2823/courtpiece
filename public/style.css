@@ -610,3 +610,22 @@ body.four-color .card.suit-D { color: #1857c4; }
   *, *::before { animation: none !important; transition: none !important; }
 }
 .coat-kicker:empty { display: none; }
+
+/* ---------- Soundboard ---------- */
+.soundboard {
+  position: fixed; right: 12px; top: 64px; width: min(340px, calc(100vw - 24px)); max-height: calc(100vh - 80px); z-index: 31;
+  background: var(--panel-solid); border: 1px solid var(--line); border-radius: 16px;
+  display: flex; flex-direction: column; box-shadow: 0 20px 60px rgba(0,0,0,.6); animation: slideIn .2s;
+}
+.soundboard.hidden { display: none; }
+.sb-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+.sb-head .icon-btn { margin-left: auto; font-size: 1rem; }
+.sb-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; padding: 12px; overflow-y: auto; }
+.sb-note { grid-column: 1 / -1; margin: 0 0 4px; }
+.sb-btn {
+  font: inherit; font-size: .85rem; font-weight: 700; padding: 10px 8px; border-radius: 12px; cursor: pointer;
+  background: rgba(0,0,0,.3); color: var(--ink); border: 1px solid var(--line); text-transform: capitalize;
+}
+.sb-btn.clip { border-color: var(--gold); }
+.sb-btn:hover { background: rgba(232,194,106,.15); }
+.sb-btn:active { transform: scale(.96); }

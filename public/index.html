@@ -105,6 +105,7 @@
         </div>
       </div>
       <div class="hud-btns">
+        <button id="sbBtn" class="icon-btn" aria-label="Soundboard" title="Soundboard">🎵</button>
         <button id="muteBtn" class="icon-btn" aria-label="Sound">🔊</button>
         <button class="icon-btn chat-open" aria-label="Chat">💬<span class="chat-badge hidden"></span></button>
         <button id="menuBtn" class="icon-btn" aria-label="Menu">☰</button>
@@ -264,6 +265,13 @@
       <div class="coat-tally" id="coatTally"></div>
       <button id="coatContinue" class="btn primary coat-btn">Continue</button>
     </div>
+  </div>
+
+  <!-- Soundboard: tap a sound, everyone at the table hears it -->
+  <div id="soundboard" class="soundboard hidden" role="dialog" aria-label="Soundboard">
+    <div class="sb-head"><b>🎵 Soundboard</b><span class="muted small">Everyone hears it</span>
+      <button id="sbClose" class="icon-btn" aria-label="Close soundboard">✕</button></div>
+    <div id="sbList" class="sb-list"></div>
   </div>
 
   <!-- Give up: the partner must agree -->

@@ -104,6 +104,37 @@
       this.tone(big ? 70 : 110, big ? 0.35 : 0.16, delay, 'sine', big ? 0.5 : 0.3);
       this.whoosh({ dur: big ? 0.25 : 0.1, from: 1800, to: 300, vol: big ? 0.5 : 0.3, q: 0.7, delay });
     },
+    // Pitch glide (for the soundboard's synth effects)
+    glide(from, to, dur, delay = 0, type = 'sine', vol = 0.2) {
+      if (this.muted || !this.ctx) return;
+      const ctx = this.ctx, t = ctx.currentTime + delay;
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(from, t);
+      o.frequency.exponentialRampToValueAtTime(to, t + dur);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g).connect(ctx.destination);
+      o.start(t); o.stop(t + dur + 0.02);
+    },
+    airhorn() {
+      [0, 0.32, 0.64].forEach((d, i) => [466, 587, 698].forEach((f) => this.tone(f, i === 2 ? 0.75 : 0.26, d, 'sawtooth', 0.07)));
+    },
+    rimshot() { // ba-dum-tss
+      this.glide(190, 90, 0.18, 0, 'sine', 0.5);
+      this.glide(150, 70, 0.22, 0.2, 'sine', 0.5);
+      this.whoosh({ dur: 0.7, from: 9000, to: 6000, vol: 0.35, q: 0.7, delay: 0.42 });
+    },
+    drumroll() {
+      for (let i = 0; i < 22; i++) this.whoosh({ dur: 0.06, from: 2200, to: 1400, vol: 0.12 + i * 0.012, q: 1.5, delay: i * 0.055 });
+      this.glide(140, 60, 0.3, 1.25, 'sine', 0.5);
+      this.whoosh({ dur: 1.1, from: 8000, to: 4000, vol: 0.4, q: 0.6, delay: 1.25 });
+    },
+    boing() {
+      this.glide(180, 720, 0.12, 0, 'sine', 0.3);
+      this.glide(720, 260, 0.45, 0.12, 'triangle', 0.25);
+    },
     sadTrombone() { [392, 370, 349, 311].forEach((f, i) => this.tone(f, i === 3 ? 0.9 : 0.32, i * 0.36, 'sawtooth', 0.07)); },
   };
   window.addEventListener('pointerdown', () => Sound.unlock(), { capture: true });
@@ -172,6 +203,10 @@
       case 'error':
         toast(msg.message);
         break;
+      case 'sfx':
+        playSfx(msg.id);
+        toast(`🎵 ${msg.seat === S?.you ? 'You' : msg.name}: ${sfxLabel(msg.id)}`);
+        break;
     }
   }
 
@@ -205,6 +240,45 @@
       else Sound.win();
     }
   }
+
+  // ---------- Soundboard ----------
+  const SFX_BUILTIN = [
+    { id: 'airhorn', label: '📯 Airhorn' }, { id: 'rimshot', label: '🥁 Ba-dum-tss' }, { id: 'drumroll', label: '🥁 Drum roll' },
+    { id: 'boing', label: '🤸 Boing' }, { id: 'trombone', label: '😢 Wah wah' }, { id: 'fanfare', label: '🎺 Fanfare' },
+  ];
+  let sfxClips = [];
+  const sfxAudio = new Map(); // id -> <audio>, loaded once
+  const sfxLabel = (id) => (SFX_BUILTIN.find((s) => s.id === id) || sfxClips.find((s) => s.id === id) || { label: id.replace(/\.[^.]+$/, '') }).label;
+  function playSfx(id) {
+    if (Sound.muted) return;
+    const fn = { airhorn: 'airhorn', rimshot: 'rimshot', drumroll: 'drumroll', boing: 'boing', trombone: 'sadTrombone', fanfare: 'fanfare' }[id];
+    if (fn) return Sound[fn]();
+    let a = sfxAudio.get(id);
+    if (!a) { a = new Audio(`/sounds/${encodeURIComponent(id)}`); a.preload = 'auto'; sfxAudio.set(id, a); }
+    a.currentTime = 0;
+    a.volume = 0.9;
+    a.play().catch(() => {});
+  }
+  async function loadClips() {
+    try { sfxClips = await (await fetch('/sounds.json', { cache: 'no-store' })).json(); } catch { sfxClips = []; }
+    const list = $('sbList');
+    list.innerHTML = '';
+    const add = (s, cls) => {
+      const b = document.createElement('button');
+      b.className = `sb-btn ${cls}`;
+      b.textContent = s.label;
+      b.onclick = () => { Sound.unlock(); send({ type: 'sfx', id: s.id }); };
+      list.appendChild(b);
+    };
+    sfxClips.forEach((s) => add(s, 'clip'));
+    SFX_BUILTIN.forEach((s) => add(s, ''));
+    if (!sfxClips.length) list.insertAdjacentHTML('afterbegin', '<p class="muted small sb-note">Apni clips (mp3) <b>public/sounds/</b> folder me daalo, wo yahan button ban jayengi.</p>');
+  }
+  $('sbBtn').onclick = () => {
+    const open = $('soundboard').classList.toggle('hidden') === false;
+    if (open) loadClips();
+  };
+  $('sbClose').onclick = () => $('soundboard').classList.add('hidden');
 
   // Blink the tab title until the player comes back
   const baseTitle = document.title;

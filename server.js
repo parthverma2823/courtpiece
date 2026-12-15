@@ -31,7 +31,24 @@ const partnerOf = (s) => (s + 2) % 4;
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript',
   '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon',
+  '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.m4a': 'audio/mp4', '.webm': 'audio/webm', '.txt': 'text/plain; charset=utf-8',
 };
+
+// ---------- Soundboard ----------
+// Built-in effects are synthesised in the browser. Clips are whatever audio files sit in public/sounds/
+// (read fresh each time, so new files show up without a restart).
+const SFX_BUILTIN = ['airhorn', 'rimshot', 'drumroll', 'boing', 'trombone', 'fanfare'];
+const SFX_DIR = path.join(PUBLIC, 'sounds');
+const SFX_EXT = new Set(['.mp3', '.ogg', '.wav', '.m4a', '.webm']);
+const SFX_GAP_MS = 1500; // per player, so nobody can spam the table
+function soundClips() {
+  try {
+    return fs.readdirSync(SFX_DIR)
+      .filter((f) => SFX_EXT.has(path.extname(f).toLowerCase()) && fs.statSync(path.join(SFX_DIR, f)).isFile())
+      .sort()
+      .map((f) => ({ id: f, label: path.basename(f, path.extname(f)).replace(/[_-]+/g, ' ').trim().slice(0, 24) }));
+  } catch { return []; }
+}
 // BUILD changes whenever any file in public/ changes. It is stamped into asset URLs
 // (client.js?v=BUILD) so browsers can never run a stale script against a newer server,
 // and sent to clients on connect so an already-open tab reloads itself after an update.
@@ -45,7 +62,12 @@ const BUILD = (() => {
 })();
 
 const server = http.createServer((req, res) => {
-  const urlPath = decodeURIComponent(req.url.split('?')[0]);
+  let urlPath;
+  try { urlPath = decodeURIComponent(req.url.split('?')[0]); } catch { res.writeHead(400); return res.end(); }
+  if (urlPath === '/sounds.json') {
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
+    return res.end(JSON.stringify(soundClips()));
+  }
   const file = path.normalize(path.join(PUBLIC, urlPath === '/' ? 'index.html' : urlPath));
   if (!file.startsWith(PUBLIC)) { res.writeHead(403); return res.end(); }
   fs.readFile(file, (err, data) => {
@@ -632,6 +654,15 @@ wss.on('connection', (ws) => {
         if (!text || now - ws.lastChat < 400) return;
         ws.lastChat = now;
         return room.addChat({ seat, name: room.name(seat), text });
+      }
+      case 'sfx': {
+        if (!room) return;
+        const id = String(msg.id || '');
+        const ok = SFX_BUILTIN.includes(id) || soundClips().some((c) => c.id === id);
+        const now = Date.now();
+        if (!ok || now - (ws.lastSfx || 0) < SFX_GAP_MS) return;
+        ws.lastSfx = now;
+        return room.sendAll({ type: 'sfx', id, seat, name: room.name(seat) });
       }
       case 'addBot':
         if (isHost && room.state === 'lobby') { room.addBot(); room.broadcast(); }

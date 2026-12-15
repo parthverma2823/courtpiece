@@ -40,8 +40,15 @@ function sortHand(hand, trump) {
   });
 }
 
-function legalCards(hand, trick) {
-  if (trick.length === 0) return hand.slice();
+// opening = the very first lead of the game: it may not be a trump (house rule), unless the hand is all trumps.
+function legalCards(hand, trick, trump = null, opening = false) {
+  if (trick.length === 0) {
+    if (opening && trump) {
+      const nonTrump = hand.filter((c) => suitOf(c) !== trump);
+      if (nonTrump.length) return nonTrump;
+    }
+    return hand.slice();
+  }
   const led = suitOf(trick[0].card);
   const follow = hand.filter((c) => suitOf(c) === led);
   return follow.length ? follow : hand.slice();
@@ -110,8 +117,8 @@ function lowest(cards, trump) {
   return pool.reduce((lo, c) => (rankOf(c) < rankOf(lo) ? c : lo));
 }
 
-function botPlay(seat, hand, trick, trump) {
-  const legal = legalCards(hand, trick);
+function botPlay(seat, hand, trick, trump, opening = false) {
+  const legal = legalCards(hand, trick, trump, opening);
   if (legal.length === 1) return legal[0];
 
   if (trick.length === 0) {

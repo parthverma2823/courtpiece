@@ -695,7 +695,8 @@
     if (S.state === 'guess') st.textContent = S.guessTeam === me ? 'Your team calls the toss: red or black?' : 'Waiting for the toss…';
     else if (S.state === 'reveal' || S.state === 'fourResult') st.textContent = '';
     else if (S.state === 'trump') st.textContent = S.trumpTurn === S.you ? 'Your call!' : `Waiting for ${nameOf(S.trumpTurn)}…`;
-    else if (myTurn) st.textContent = S.trick.length ? `Your turn. Follow ${SUIT_NAME[suitOf(S.trick[0].card)]} if you can.` : 'Your lead.';
+    else if (myTurn) st.textContent = S.trick.length ? `Your turn. Follow ${SUIT_NAME[suitOf(S.trick[0].card)]} if you can.`
+      : S.openingLead ? `Your lead. The first card can't be a trump (${SUIT_NAME[S.trump]}).` : 'Your lead.';
     else if (S.state === 'playing' && S.turn >= 0) st.textContent = `${nameOf(S.turn)}'s turn`;
     else st.textContent = '';
 

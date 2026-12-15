@@ -314,7 +314,7 @@ class Room {
   play(seat, card) {
     if (this.state !== 'playing' || this.busy || seat !== this.turn) return;
     const hand = this.hands[seat];
-    if (!G.legalCards(hand, this.trick).includes(card)) return;
+    if (!G.legalCards(hand, this.trick, this.trump, this.isOpeningLead()).includes(card)) return;
     hand.splice(hand.indexOf(card), 1);
     this.trick.push({ seat, card });
 
@@ -350,6 +350,9 @@ class Room {
       this.scheduleBot();
     }, TRICK_PAUSE);
   }
+
+  // House rule: the first card of the game (the opener's lead of trick 1) may not be a trump.
+  isOpeningLead() { return this.tricksLog.length === 0 && this.trick.length === 0; }
 
   // §10.1 A team that has won the first 6 tricks is one trick from Coat Chadhana.
   trickCoatChance() {
@@ -511,7 +514,7 @@ class Room {
     setTimeout(() => {
       if (this.roundNo !== round || this.state !== 'playing' || this.turn !== s || !this.isBotSeat(s)) return;
       if (this.canClaim(s)) return this.claim(s);
-      this.play(s, G.botPlay(s, this.hands[s], this.trick, this.trump));
+      this.play(s, G.botPlay(s, this.hands[s], this.trick, this.trump, this.isOpeningLead()));
     }, BOT_DELAY);
   }
 
@@ -538,7 +541,8 @@ class Room {
       }),
       hand: inGame && !hidden ? this.hands[seat] : [], // only your own cards; everyone else (incl. partner) stays hidden
       handHidden: hidden, // opener's partner: own cards stay face down until the opener passes
-      legal: this.state === 'playing' && this.turn === seat ? G.legalCards(this.hands[seat], this.trick) : [],
+      legal: this.state === 'playing' && this.turn === seat ? G.legalCards(this.hands[seat], this.trick, this.trump, this.isOpeningLead()) : [],
+      openingLead: this.state === 'playing' && this.isOpeningLead(),
       canClaim: this.canClaim(seat),
       claimSure: this.state === 'playing' ? this.guaranteedTricks(seat) : 0,
       handCounts: inGame ? this.hands.map((h) => h.length) : [0, 0, 0, 0],

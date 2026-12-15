@@ -661,6 +661,24 @@
         el.animate([{ transform: `translateX(${dx}px) ${base}` }, { transform: base || 'none' }], { duration: 260, easing: EASE_OUT });
       });
     }
+    // Opener's partner: your own cards stay face down until the opener passes (or declares trump)
+    if (S.handHidden) {
+      const prevBacks = prev && prev.roundNo === S.roundNo && prev.handHidden ? prev.handCounts[S.you] : 0;
+      for (let i = 0; i < S.handCounts[S.you]; i++) {
+        const b = backEl();
+        if (i >= prevBacks) b.classList.add('dealt');
+        hand.appendChild(b);
+      }
+    }
+    const justRevealed = prev && prev.roundNo === S.roundNo && prev.handHidden && !S.handHidden
+      && prev.handCounts[S.you] === S.handCounts[S.you]; // (if more cards came too, they all fly in from the deck)
+    if (justRevealed && !reduceMotion) {
+      hand.querySelectorAll('.card').forEach((el, i) => el.animate(
+        [{ transform: 'rotateY(90deg)', opacity: 0.4 }, { transform: 'none', opacity: 1 }],
+        { duration: 320, delay: i * 50, easing: EASE_OUT, fill: 'backwards' },
+      ));
+    }
+    if (S.handHidden && S.state === 'trump') st.textContent = `${nameOf(S.speaker)} is choosing trump. Your cards open if they pass to you.`;
     if (S.hand.length === 0 && S.state === 'guess') {
       hand.innerHTML = '<span class="muted small" style="align-self:center">Cards are dealt after the red/black guess.</span>';
     }

@@ -493,9 +493,17 @@ class Room {
     }, BOT_DELAY);
   }
 
+  // Table rule: the opener's partner may not look at their first 5 cards until the opener passes
+  // (or declares trump). Otherwise they could say "pass it to me". Opponents see theirs as usual.
+  handHiddenFor(seat) {
+    if (this.speaker == null || seat !== partnerOf(this.speaker) || this.trump) return false;
+    return this.state === 'dealing' || (this.state === 'trump' && this.trumpStage === 'speaker');
+  }
+
   // --- views ---
   viewFor(seat) {
     const inGame = this.state !== 'lobby';
+    const hidden = this.handHiddenFor(seat);
     const myTeam = G.teamOf(seat);
     const gs = this.gameStreak;
     return {
@@ -506,7 +514,8 @@ class Room {
       players: this.seats.map((p) => p && {
         name: p.name, isBot: p.isBot, connected: p.connected, botControl: !!p.botControl,
       }),
-      hand: inGame ? this.hands[seat] : [], // only your own cards; everyone else (incl. partner) stays hidden
+      hand: inGame && !hidden ? this.hands[seat] : [], // only your own cards; everyone else (incl. partner) stays hidden
+      handHidden: hidden, // opener's partner: own cards stay face down until the opener passes
       legal: this.state === 'playing' && this.turn === seat ? G.legalCards(this.hands[seat], this.trick) : [],
       canClaim: this.canClaim(seat),
       claimSure: this.state === 'playing' ? this.guaranteedTricks(seat) : 0,
